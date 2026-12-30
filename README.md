@@ -1,5 +1,7 @@
 # herdr-rio
 
+[![CI](https://github.com/yumtaufikhidayat/herdr-rio/actions/workflows/ci.yml/badge.svg)](https://github.com/yumtaufikhidayat/herdr-rio/actions/workflows/ci.yml)
+
 **Rio**, a coordinator harness for the [Herdr](https://herdr.dev) desktop app: you talk to one Claude Code agent (Rio), and Rio runs a worker agent in each of your projects.
 
 The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be/4SwP4-2CL54). This is a personal project, not affiliated with Herdr or PZN.
@@ -47,6 +49,9 @@ The app UI is in English. Rio's rules (`~/rio/CLAUDE.md`), the messages the butt
 | v2.jokeapi.dev | jokes |
 
 Activity statistics are computed from the Claude Code logs on your machine. The usage panel runs the `claude` CLI (and `agy`, if installed) to read your remaining limits.
+
+## Development
+`python3 tests/check.py` checks syntax and JSON, then installs into a temporary home folder and runs the scripts there. CI runs the same command on macOS. It needs `node`, and it does not start the Herdr app, so check UI changes there yourself.
 
 ## Before you use it
 - Rio starts workers that can write code in your projects. Read `~/rio/CLAUDE.md` for the rules they follow, including asking before any push, merge or delete.
