@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install herdr-rio into ~/.config/herdr-app and ~/rio. Anything it would overwrite is backed up first."""
+"""Install rio into ~/.config/herdr-app and ~/rio. Anything it would overwrite is backed up first."""
 import json, pathlib, re, shutil, sys, time
 
 REPO = pathlib.Path(__file__).resolve().parent

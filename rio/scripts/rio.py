@@ -9,7 +9,7 @@ STATE, GH = DATA / "state.json", DATA / "github.json"
 try:
     CONFIG = json.loads((RIO / "config.json").read_text())
 except OSError:
-    sys.exit("~/rio/config.json is missing; run setup.py from the herdr-rio repo")
+    sys.exit("~/rio/config.json is missing; run setup.py from the rio repo")
 PROJECTS = {name: pathlib.Path(path).expanduser() for name, path in CONFIG["projects"].items()}
 MAX_WORKERS = CONFIG.get("max_workers", 5)
 

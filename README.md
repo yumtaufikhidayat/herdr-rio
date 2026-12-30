@@ -1,6 +1,6 @@
-# herdr-rio
+# rio
 
-[![CI](https://github.com/yumtaufikhidayat/herdr-rio/actions/workflows/ci.yml/badge.svg)](https://github.com/yumtaufikhidayat/herdr-rio/actions/workflows/ci.yml)
+[![CI](https://github.com/yumtaufikhidayat/rio/actions/workflows/ci.yml/badge.svg)](https://github.com/yumtaufikhidayat/rio/actions/workflows/ci.yml)
 
 **Rio**, a coordinator harness for the [Herdr](https://herdr.dev) desktop app: you talk to one Claude Code agent (Rio), and Rio runs a worker agent in each of your projects.
 
@@ -43,13 +43,13 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 ## Install
 Or let Claude Code do it for you. Paste this into a session:
 ```
-Clone https://github.com/yumtaufikhidayat/herdr-rio, read through it first, then install it.
+Clone https://github.com/yumtaufikhidayat/rio, read through it first, then install it.
 ```
 
 By hand:
 ```sh
-git clone https://github.com/yumtaufikhidayat/herdr-rio.git
-cd herdr-rio
+git clone https://github.com/yumtaufikhidayat/rio.git
+cd rio
 python3 setup.py
 ```
 `setup.py` asks for your name and your project folders. Files it would overwrite are backed up to `~/rio/backup/` first.
