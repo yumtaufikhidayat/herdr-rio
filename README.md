@@ -1,3 +1,5 @@
+<img src="docs/icons/rio-icon.svg" alt="Rio icon" width="96">
+
 # rio
 
 [![CI](https://github.com/yumtaufikhidayat/rio/actions/workflows/ci.yml/badge.svg)](https://github.com/yumtaufikhidayat/rio/actions/workflows/ci.yml)
