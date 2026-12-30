@@ -31,6 +31,10 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 
 ![Tokens tab: a bar chart of tokens for the last seven days and the total per project](docs/tokens.png)
 
+**Prayer times and calendar**: a month view with Hijri dates, Indonesian public holidays and a city picker.
+
+![Prayer Times window: a December 2026 calendar with Hijri dates and holidays on the left, the day's prayer schedule on the right, and a city search with city buttons below](docs/prayer.png)
+
 ## Requirements
 - macOS
 - The Herdr desktop app, opened at least once
