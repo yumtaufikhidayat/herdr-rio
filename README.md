@@ -76,6 +76,10 @@ Activity statistics are computed from the Claude Code logs on your machine. The 
 ## Development
 `python3 tests/check.py` checks syntax and JSON, then installs into a temporary home folder and runs the scripts there. CI runs the same command on macOS. It needs `node`, and it does not start the Herdr app, so check UI changes there yourself.
 
+## Credits
+- Jokes come from [JokeAPI](https://v2.jokeapi.dev) by [Sv443](https://github.com/Sv443-Network/JokeAPI), in safe mode.
+- UI inspiration: [Eko Kurniawan Khannedy (PZN)](https://youtu.be/4SwP4-2CL54).
+
 ## Before you use it
 - Rio starts workers that can write code in your projects. Read `~/rio/CLAUDE.md` for the rules they follow, including asking before any push, merge or delete.
 - Built-in public holidays cover 2026 and 2027. Prayer times and the calendar are made for Indonesia.
