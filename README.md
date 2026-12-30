@@ -1,0 +1,48 @@
+# herdr-rio
+
+**Rio**, a coordinator harness for the [Herdr](https://herdr.dev) desktop app: you talk to one Claude Code agent (Rio), and Rio runs a worker agent in each of your projects.
+
+The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be/4SwP4-2CL54). This is a personal project, not affiliated with Herdr or PZN.
+
+## Features
+- **Explorer**: worker list, remaining Claude usage limits (and Antigravity, if installed), hardware monitor.
+- **Board, Inbox, Kanban**: ideas, decisions and worker status per project.
+- **PR and Issue** windows fed by GitHub, including PR history.
+- **Git** panel per project (a project's tab shows up while its worker is running).
+- **Summary**: tokens and coding activity over the last 7 days.
+- **Pomodoro**, Indonesian prayer times with Hijri calendar and public holidays, and a joke that changes with the time of day.
+
+## Requirements
+- macOS
+- The Herdr desktop app, opened at least once
+- [Claude Code](https://claude.com/claude-code), `python3`, `git`, and `gh` (signed in with `gh auth login`)
+
+## Install
+```sh
+git clone https://github.com/yumtaufikhidayat/herdr-rio.git
+cd herdr-rio
+python3 setup.py
+```
+`setup.py` asks for your name and your project folders. Files it would overwrite are backed up to `~/rio/backup/` first.
+
+Then, in Herdr: create a space named `rio` with the folder `~/rio`, run `claude` in it, and switch to the Rio layout (`Cmd+Shift+R`).
+
+To change your projects later, edit `~/rio/config.json` and run `python3 setup.py` again.
+
+## Language
+The app UI is in English. Rio's rules (`~/rio/CLAUDE.md`), the messages the buttons send to Rio, and the code comments are in Indonesian. Edit `CLAUDE.md` if you want Rio to work in another language.
+
+## Network access
+| Destination | Used for |
+|---|---|
+| GitHub (through `gh` and `git fetch`) | pull requests, issues, branches |
+| api.myquran.com, open-meteo.com | prayer times and city search (sends place name and date) |
+| Google's Indonesian holiday calendar | holidays and Hijri dates |
+| v2.jokeapi.dev | jokes |
+
+Activity statistics are computed from the Claude Code logs on your machine. The usage panel runs the `claude` CLI (and `agy`, if installed) to read your remaining limits.
+
+## Before you use it
+- Rio starts workers that can write code in your projects. Read `~/rio/CLAUDE.md` for the rules they follow, including asking before any push, merge or delete.
+- Built-in public holidays cover 2026 and 2027. Prayer times and the calendar are made for Indonesia.
+- Provided as is, without warranty. See [LICENSE](LICENSE).

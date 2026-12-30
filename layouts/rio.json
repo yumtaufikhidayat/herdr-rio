@@ -1,0 +1,121 @@
+{
+  "id": "root",
+  "type": "row",
+  "title": "Rio",
+  "theme": "rio",
+  "titlebar": "none",
+  "traffic_lights": [
+    14,
+    16
+  ],
+  "children": [
+    {
+      "id": "explorer",
+      "type": "column",
+      "size": {
+        "px": 270
+      },
+      "min": 220,
+      "background": "chrome",
+      "children": [
+        {
+          "id": "explorer-view",
+          "type": "block",
+          "content": {
+            "mod": "rio",
+            "props": {
+              "view": "explorer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "children": [
+        {
+          "id": "bar",
+          "type": "block",
+          "size": {
+            "px": 46
+          },
+          "background": "chrome",
+          "window_drag": true,
+          "content": {
+            "mod": "rio",
+            "props": {
+              "view": "bar"
+            }
+          }
+        },
+        {
+          "id": "body",
+          "type": "row",
+          "divider": {
+            "width": 2,
+            "color": "border",
+            "hover": "accent"
+          },
+          "children": [
+            {
+              "id": "main",
+              "type": "block",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "header": {
+                    "content": {
+                      "mod": "rio",
+                      "props": {
+                        "view": "panehead"
+                      }
+                    },
+                    "height": 34,
+                    "position": "top",
+                    "reveal": "always"
+                  }
+                }
+              }
+            },
+            {
+              "id": "side",
+              "type": "stack",
+              "size": {
+                "px": 560
+              },
+              "min": 360,
+              "active": "board",
+              "children": [
+                {
+                  "id": "board",
+                  "type": "block",
+                  "content": {
+                    "mod": "rio",
+                    "props": {
+                      "view": "side"
+                    }
+                  }
+                },
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "files"
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "changes"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Your name",
+  "max_workers": 5,
+  "projects": {
+    "my-app": "~/code/my-app",
+    "my-site": "~/code/my-site"
+  }
+}
