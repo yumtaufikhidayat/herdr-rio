@@ -6,6 +6,10 @@
 
 The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be/4SwP4-2CL54). This is a personal project, not affiliated with Herdr or PZN.
 
+![The Rio layout in Herdr: worker list, usage limits and hardware monitor on the left, the chat with Rio in the middle, and the board with greeting, counters and 7-day summary on the right](docs/overview.png)
+
+*The main layout. All screenshots use demo data, and the chat in the middle is a mock-up.*
+
 ## Features
 - **Explorer**: worker list, remaining Claude usage limits (and Antigravity, if installed), hardware monitor.
 - **Board, Inbox, Kanban**: ideas, decisions and worker status per project.
@@ -13,6 +17,19 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 - **Git** panel per project (a project's tab shows up while its worker is running).
 - **Summary**: tokens and coding activity over the last 7 days.
 - **Pomodoro**, Indonesian prayer times with Hijri calendar and public holidays, and a joke that changes with the time of day.
+
+## Screens
+**Inbox**: every idea and decision, with buttons that answer Rio for you.
+
+![Inbox window: a list of three open items on the left, and the selected item's source, context, answer buttons and history on the right](docs/inbox.png)
+
+**Summary, activity**: active time per project and what the agents spent it on.
+
+![Activity tab: total active time, daily figures, a stacked bar chart per project and action categories](docs/activity.png)
+
+**Summary, tokens**: Claude Code tokens per day and per project.
+
+![Tokens tab: a bar chart of tokens for the last seven days and the total per project](docs/tokens.png)
 
 ## Requirements
 - macOS
