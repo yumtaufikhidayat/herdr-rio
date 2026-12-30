@@ -18,6 +18,12 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 - [Claude Code](https://claude.com/claude-code), `python3`, `git`, and `gh` (signed in with `gh auth login`)
 
 ## Install
+Or let Claude Code do it for you. Paste this into a session:
+```
+Clone https://github.com/yumtaufikhidayat/herdr-rio, read through it first, then install it.
+```
+
+By hand:
 ```sh
 git clone https://github.com/yumtaufikhidayat/herdr-rio.git
 cd herdr-rio
