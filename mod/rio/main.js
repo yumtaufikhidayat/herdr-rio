@@ -10,6 +10,12 @@ import * as online from "./online.js";
 import * as holidays from "./holidays.js";
 
 const EMPTY = { inbox: [], workers: [], github: { pr: [], issue: [] }, usage: { days: {}, projects: {} }, projects: [], max: 3 };
+// "2026-12-30T16:16" → "Wed, Dec 30, 2026 · 16:16"; tanpa jam kalau datanya cuma tanggal.
+const stamp = (iso) => {
+  const [day, time] = String(iso).split("T"), date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return String(iso);
+  return `${DAYS_EN[date.getDay()].slice(0, 3)}, ${shortDay(day)}, ${date.getFullYear()}${time ? ` · ${time.slice(0, 5)}` : ""}`;
+};
 const dialog = (view, extra) => openOverlay({ mod: "rio", props: { view, ...extra }, kind: "dialog", ...(view === "stats" ? { width: 1040, height: 500 } : { width: 1180, height: 760 }) });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 // Batas atas menit per fase Pomodoro.
@@ -96,7 +102,7 @@ const syncToday = async () => {
   try { await fetchOfficial(place, ...ymd); } catch { /* tetap pakai hitungan sendiri */ }
 };
 const waitText = (min) => min >= 60 ? `in ${Math.floor(min / 60)}h ${min % 60}m` : `in ${min}m`;
-const dayLabel = (d = new Date()) => `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]}, ${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} ${d.getFullYear()}`;
+const dayLabel = (d = new Date()) => `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]}, ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 // Nilai tersimpan tetap bahasa Indonesia (dipakai rio.py dan chat); yang diterjemahkan cuma tampilannya.
@@ -546,7 +552,7 @@ export default class Rio extends View {
       .child(v_flex().gap(2).children([...Array(length)].flatMap((_, i) => notes(i + 1).map(([k, name], n) =>
         h_flex().id(`note-${i}-${n}`).gap(8).items_start().cursor_pointer().hover((s) => s.bg(c.raised))
           .on_click((_e, cx) => { this.day = { y, m, d: i + 1 }; this.month = { y, m }; cx.notify(); })
-          .child(div().w(44).flex_none().child(mono(`${i + 1} ${MONTHS_EN[m - 1].slice(0, 3)}`, 10, KIND[k])))
+          .child(div().w(44).flex_none().child(mono(`${MONTHS_EN[m - 1].slice(0, 3)} ${i + 1}`, 10, KIND[k])))
           .child(div().flex_1().min_w(0).child(mono(`${k === "cuti" ? "Joint leave: " : ""}${name}`, 10, c.foreground)))))))
       .child(mono(sync?.at ? `Hijri dates auto-synced · checked ${new Date(sync.at).getDate()}/${new Date(sync.at).getMonth() + 1} ${hhmm(sync.at)}` : "Hijri dates still use local calculation", 9, sync?.at ? c.dim : c.orange))
       .child(h_flex().child(button("day-today", "BACK TO TODAY", (_e, cx) => { this.day = null; this.month = null; cx.notify(); }, { color: c.lime })));
@@ -600,7 +606,7 @@ export default class Rio extends View {
     const next = isToday ? p.next[0] : null;
     const rows = v_flex().flex_1().min_w(0).gap(4)
       .child(v_flex().gap(2).pb(4)
-        .child(mono(`${DAYS_EN[new Date(y, m - 1, d).getDay()]}, ${d} ${MONTHS_EN[m - 1]} ${y} CE`, 13, c.foreground))
+        .child(mono(`${DAYS_EN[new Date(y, m - 1, d).getDay()]}, ${MONTHS_EN[m - 1]} ${d}, ${y} CE`, 13, c.foreground))
         .child(mono(hijri.label(hijri.hijri(y, m, d)), 12, c.lime))
         .children(holidays.on(y, m, d, shared("rio.libur"), hijri.hijri(y, m, d)).map(([k, name]) => div().w(240).child(text(
           `${k === "libur" ? "Public holiday" : k === "cuti" ? "Joint leave" : "Observance"}: ${name}`, 12, k === "libur" ? c.pink : k === "cuti" ? c.orange : c.cyan).font_semibold()))))
@@ -844,13 +850,13 @@ export default class Rio extends View {
     const line = (k, v) => h_flex().gap(10).items_start().child(div().w(84).flex_none().child(mono(k)))
       .child(div().flex_1().min_w(0).child(mono(v || "-", 11, c.foreground)));
     return v_flex().gap(4).child(line("PROJECT", w.project)).child(line("TERMINAL", `${w.terminal} · ${w.agent}`))
-      .child(line("PHASE", w.phase)).child(line("SESSION", w.conversation.session)).child(line("FOLDER", w.folder)).child(line("UPDATE", w.updated));
+      .child(line("PHASE", w.phase)).child(line("SESSION", w.conversation.session)).child(line("FOLDER", w.folder)).child(line("UPDATE", w.updated && stamp(w.updated)));
   }
 
   history(w) {
     const c = C();
     return v_flex().gap(4).children([...w.history].reverse().map((h) => h_flex().gap(8).items_start()
-      .child(div().w(74).flex_none().child(mono(h.at.slice(5).replace("T", " "), 10)))
+      .child(div().w(84).flex_none().child(mono(`${shortDay(h.at.slice(0, 10))} ${h.at.slice(11, 16)}`, 10)))
       .child(div().w(56).flex_none().child(mono(h.kind, 10, c.violet)))
       .child(div().flex_1().min_w(0).child(mono(h.text, 10, c.foreground)))));
   }
@@ -944,7 +950,7 @@ export default class Rio extends View {
     this.target = item ? `Inbox ${item.id}` : "Inbox baru";
     const left = v_flex().size_full().min_h(0)
       .child(this.chips([["semua", "ALL", all.length], ...types.map((t) => [t, en(t).toUpperCase(), all.filter((i) => i.type === t).length])]))
-      .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar().p(10).gap(8).children(list.map((i) => this.row(`in-${i.id}`, i.title, `${i.from} · ${i.id}`,
+      .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar().p(10).gap(8).children(list.map((i) => this.row(`in-${i.id}`, i.title, `${i.from} · ${i.id} · ${stamp(i.created)}`,
         [tag(en(i.type), c.lime), tag(i.project, c.cyan), tag(en(i.stage), c.muted)], i.id === item?.id, (_e, cx) => this.set("sel", i.id, cx)))));
     const reply = (msg) => (_e, cx) => this.send(`[Inbox ${item.id}] ${msg}\nItem: ${item.title} (${item.project})`, cx);
     const closed = item?.stage === "selesai";
@@ -953,7 +959,7 @@ export default class Rio extends View {
     const detail = !item
       ? v_flex().p(16).gap(8).child(text(empty, 16)).child(text("Write an idea or task below. Rio records and details it first.", 12, c.muted))
       : v_flex().p(16).gap(10)
-        .child(h_flex().gap(6).child(tag(en(item.type), c.lime, true)).child(tag(item.project, c.cyan)).child(mono(`${item.id} · created ${item.created.replace("T", " ")}`, 10)))
+        .child(h_flex().gap(6).child(tag(en(item.type), c.lime, true)).child(tag(item.project, c.cyan)).child(mono(`${item.id} · created ${stamp(item.created)}`, 10)))
         .child(text(item.title, 19).font_semibold())
         .when(Boolean(item.ask), (el) => el.child(box(c.lime, v_flex().p(10).gap(2).bg(c.lime).child(mono("THE ASK", 10, c.accent_foreground)).child(text(item.ask, 13, c.accent_foreground)), 3)))
         .child(section("01", "SOURCE")).child(mono(`from ${item.from}`, 12, c.foreground))
@@ -962,7 +968,7 @@ export default class Rio extends View {
         .child(section("03", "CONTEXT FROM RIO")).child(TextView.markdown(`ctx-${item.id}`, item.context || "none yet"))
         .when(!closed, (el) => el.child(section("04", "OPTIONS · CLICK TO SEND TO RIO")))
         .children(options.map((o, n) => button(`opt-${n}`, `■ ${item.choices.length ? o : OPTION[o] ?? o}`, reply(item.choices.length ? `pilih: ${o}` : o), { color: c.lime })))
-        .child(section("05", "HISTORY")).children(item.history.map((h) => mono(`${h.at.replace("T", " ")}  ${h.text}`, 10)))
+        .child(section("05", "HISTORY")).children(item.history.map((h) => mono(`${stamp(h.at)}  ${h.text}`, 10)))
         .when(!closed, (el) => el.child(h_flex().pt(8).child(button("in-done", "✓ DONE", reply("tandai selesai"), { color: c.green }))));
     const right = v_flex().size_full().min_h(0).child(v_flex().flex_1().min_h(0).overflow_y_scrollbar().child(detail))
       .child(this.composer(item?.id ?? "new item"));
@@ -993,14 +999,14 @@ export default class Rio extends View {
         button(`repo-${id}`, `${name} ${past.filter((x) => id === "semua" || x.project === id).length}`, (_e, cx) => this.set("repo", id, cx),
           this.repo === id ? { color: c.cyan, filled: true } : {})))))
       .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar().p(10).gap(8)
-        .children(list.length ? list.map((y) => this.row(`gh-${key(y)}`, y.title, `${key(y)} · created ${y.created} · updated ${y.updated}`,
+        .children(list.length ? list.map((y) => this.row(`gh-${key(y)}`, y.title, `${key(y)} · created ${stamp(y.created)} · updated ${stamp(y.updated)}`,
           history ? [tag(y.state, stateColor[y.state] ?? c.muted, true)]
             : [...(y.mine ? [tag("mine", c.violet, true)] : []), ...(y.stale ? [tag("stale 30+", c.dim)] : []), ...y.labels.map((l) => tag(l, c.cyan))],
           y === x, (_e, cx) => this.set("sel", key(y), cx))) : [mono(history ? "no PR history yet" : `no open ${label}`, 12, c.dim)]));
     const detail = !x ? v_flex().p(16).children(d.github.errors?.length ? d.github.errors.map((e) => mono(e, 11, c.orange)) : [text(history ? "No PR history yet." : `No open ${label} in ${(d.projects ?? []).join(" / ")}.`, 13, c.muted)])
       : v_flex().p(16).gap(10)
         .child(mono(key(x), 12, c.cyan)).child(text(x.title, 19).font_semibold())
-        .child(mono(history ? `by ${x.author} · ${x.state} · created ${x.created}` : `by ${x.author} · ${x.comments} comments`, 11))
+        .child(mono(history ? `by ${x.author} · ${x.state} · created ${stamp(x.created)}` : `by ${x.author} · ${x.comments} comments`, 11))
         .child(section("01", "LINK")).child(button("gh-open", "OPEN ON GITHUB ↗", () => open(x.url), { color: c.lime }))
         .child(section("02", "DESCRIPTION")).child(TextView.markdown(`body-${key(x)}`, x.body || "_empty_").raw_html(false))
         .when(!history, (el) => el.child(section("03", "ACTIONS"))
