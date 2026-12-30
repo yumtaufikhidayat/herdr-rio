@@ -43,15 +43,17 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 ## Install
 Or let Claude Code do it for you. Paste this into a session:
 ```
-Clone https://github.com/yumtaufikhidayat/rio, read through it first, then install it.
+Clone https://github.com/yumtaufikhidayat/rio into a folder named rio-setup, read through it first, then install it.
 ```
 
 By hand:
 ```sh
-git clone https://github.com/yumtaufikhidayat/rio.git
-cd rio
+git clone https://github.com/yumtaufikhidayat/rio.git rio-setup
+cd rio-setup
 python3 setup.py
 ```
+The clone is named `rio-setup` because `~/rio` is the folder Rio works in.
+
 `setup.py` asks for your name and your project folders. Files it would overwrite are backed up to `~/rio/backup/` first.
 
 Then, in Herdr: create a space named `rio` with the folder `~/rio`, run `claude` in it, and switch to the Rio layout (`Cmd+Shift+R`).
