@@ -10,7 +10,7 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 
 ![The Rio layout in Herdr: worker list, usage limits and hardware monitor on the left, the chat with Rio in the middle, and the board with greeting, counters and 7-day summary on the right](docs/overview.png)
 
-*The main layout. All screenshots use demo data. The chat (shown with the optional [chat bubbles](#chat-bubbles-optional) mod), the worker list and the Plan button are redrawn mock-ups.*
+*The main layout. All screenshots use demo data. The chat (shown with the optional [chat bubbles](#chat-bubbles-optional) mod), the worker list and the Plan button with its badge are redrawn mock-ups.*
 
 ## Features
 - **Explorer**: worker list, remaining Claude usage limits (and Antigravity, if installed), hardware monitor.
@@ -22,6 +22,10 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 - **Pomodoro**, Indonesian prayer times with Hijri calendar and public holidays, and a joke that changes with the time of day.
 
 ## Screens
+**Plan**: your own board with Plan, In Progress and Done columns, filtered by project.
+
+![Plan window: a new-plan field and project filter chips above three columns of cards, Plan, In Progress and Done](docs/plan.png)
+
 **Inbox**: every idea and decision, with buttons that answer Rio for you.
 
 ![Inbox window: a list of three open items on the left, and the selected item's source, context, answer buttons and history on the right](docs/inbox.png)
@@ -64,7 +68,13 @@ Then, in Herdr: create a space named `rio` with the folder `~/rio`, run `claude`
 To change your projects later, edit `~/rio/config.json` and run `python3 setup.py` again.
 
 ## Chat bubbles (optional)
-A Claude Code mod that shows your messages in bubbles on the right and Rio's replies on the left, each with its time. `setup.py` does not install it. From the clone:
+A Claude Code mod that shows your messages in bubbles on the right and Rio's replies on the left, each with its time. `setup.py` does not install it.
+
+![Chat bubbles: your messages on the right and Rio's replies on the left, each with its time](docs/chat-bubbles.png)
+
+*A redrawn mock-up with demo data.*
+
+From the clone:
 ```sh
 mkdir -p ~/rio/plugins && cp -R plugins/. ~/rio/plugins/
 cd ~/rio
