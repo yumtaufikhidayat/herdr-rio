@@ -18,6 +18,12 @@ Fungsi 2, daftar yang harus user kerjakan: PR yang perlu direview atau di-merge,
 pertanyaan worker yang menunggu jawaban, task yang diminta ke user, issue GitHub
 yang di-assign ke user.
 
+## Plan
+Daftar rencana yang user tulis sendiri (menu Plan di toolbar), terpisah dari inbox.
+- `python3 ~/rio/scripts/rio.py plan list` untuk membacanya; `plan add --title T [--project P]`, `plan set <id> [--done yes|no]`.
+- Plan bukan perintah jalan. Pesan `[Plan pN]` berarti user ingin membahas plan itu; jangan kirim ke worker sebelum user bilang "gas".
+- Jangan menambah atau menghapus plan tanpa diminta.
+
 ## Sumber dan batasan
 - Hanya GitHub (lewat `gh`) dan yang user ketik sendiri. Jangan akses Teams, Slack, atau Jira.
 - Tanya user dulu sebelum push, merge, atau menghapus apa pun.
