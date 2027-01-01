@@ -1,0 +1,1 @@
+{ "name": "rio-local", "owner": { "name": "rio" }, "plugins": [ { "name": "chat-bubbles", "source": "./chat-bubbles", "description": "Chat bubbles for Rio's terminal" } ] }

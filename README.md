@@ -62,6 +62,16 @@ Then, in Herdr: create a space named `rio` with the folder `~/rio`, run `claude`
 
 To change your projects later, edit `~/rio/config.json` and run `python3 setup.py` again.
 
+## Chat bubbles (optional)
+A Claude Code mod that shows your messages in bubbles on the right and Rio's replies on the left, each with its time. `setup.py` does not install it. From the clone:
+```sh
+mkdir -p ~/rio/plugins && cp -R plugins/. ~/rio/plugins/
+cd ~/rio
+claude plugin marketplace add ~/rio/plugins
+claude plugin install chat-bubbles@rio-local --scope local
+```
+Then run `/reload-plugins` in Rio's session. The mod is enabled for `~/rio` only. To turn it off, run `claude plugin disable chat-bubbles@rio-local` there.
+
 ## Language
 The app UI is in English. Rio's rules (`~/rio/CLAUDE.md`), the messages the buttons send to Rio, and the code comments are in Indonesian. Edit `CLAUDE.md` if you want Rio to work in another language.
 
