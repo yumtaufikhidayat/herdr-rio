@@ -124,13 +124,17 @@ def worker_progress(a):
             item["ask"], item["choices"] = w["decision"], w["choices"]
 
 # ---------- plan (daftar rencana milik user) ----------
+def plan_status(p):
+    # Plan lama cuma punya "done"; kolom papannya diturunkan dari situ.
+    return p.get("status") or ("done" if p.get("done") else "todo")
+
 def plan_add(a):
     title = a.title.strip()
     if not title: sys.exit("judul plan kosong")
     with edit() as s:
         plans = s.setdefault("plans", [])
         n = 1 + max((int(p["id"][1:]) for p in plans), default=0)
-        plans.append({"id": f"p{n}", "title": title, "project": a.project or "", "done": False, "created": now(), "updated": now()})
+        plans.append({"id": f"p{n}", "title": title, "project": a.project or "", "status": "todo", "done": False, "created": now(), "updated": now()})
     print(f"p{n}")
 
 def plan_set(a):
@@ -138,7 +142,8 @@ def plan_set(a):
         p = find(s.get("plans", []), "id", a.id)
         if a.title is not None and a.title.strip(): p["title"] = a.title.strip()
         if a.project is not None: p["project"] = a.project
-        if a.done is not None: p["done"] = a.done == "yes"
+        status = a.status or {"yes": "done", "no": "todo"}.get(a.done)
+        if status: p["status"], p["done"] = status, status == "done"
         p["updated"] = now()
 
 def plan_rm(a):
@@ -147,7 +152,7 @@ def plan_rm(a):
 
 def plan_list(a):
     for p in load(STATE, {}).get("plans", []):
-        print(f"{p['id']} [{'x' if p['done'] else ' '}] {p['title']}" + (f"  ({p['project']})" if p["project"] else ""))
+        print(f"{p['id']} [{ {'todo': ' ', 'doing': '~', 'done': 'x'}[plan_status(p)]}] {p['title']}" + (f"  ({p['project']})" if p["project"] else ""))
 
 # ---------- github / statistik ----------
 FIELDS = "number,title,url,author,createdAt,updatedAt,labels,assignees,body,comments"
@@ -266,7 +271,7 @@ def main():
     pl = top.add_parser("plan").add_subparsers(dest="sub", required=True)
     p = pl.add_parser("add"); p.set_defaults(run=plan_add); p.add_argument("--title", required=True); p.add_argument("--project", choices=["", *PROJECTS])
     p = pl.add_parser("set"); p.set_defaults(run=plan_set); p.add_argument("id"); p.add_argument("--title")
-    p.add_argument("--project", choices=["", *PROJECTS]); p.add_argument("--done", choices=["yes", "no"])
+    p.add_argument("--project", choices=["", *PROJECTS]); p.add_argument("--done", choices=["yes", "no"]); p.add_argument("--status", choices=["todo", "doing", "done"])
     p = pl.add_parser("rm"); p.set_defaults(run=plan_rm); p.add_argument("id")
     pl.add_parser("list").set_defaults(run=plan_list)
     wk = top.add_parser("worker").add_subparsers(dest="sub", required=True)

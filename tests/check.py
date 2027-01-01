@@ -52,6 +52,8 @@ with tempfile.TemporaryDirectory() as tmp:
     print("ok  scripts run")
     plan = (sys.executable, str(rio / "scripts/rio.py"), "plan")
     run(*plan, "add", "--title=-first plan", env=env)
+    run(*plan, "set", "p1", "--status", "doing", env=env)
+    assert "p1 [~] -first plan" in run(*plan, "list", env=env), "plan status"
     run(*plan, "set", "p1", "--done", "yes", env=env)
     assert "p1 [x] -first plan" in run(*plan, "list", env=env), "plan add/set/list"
     run(*plan, "rm", "p1", env=env)
