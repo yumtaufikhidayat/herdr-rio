@@ -20,7 +20,8 @@ yang di-assign ke user.
 
 ## Plan
 Daftar rencana yang user tulis sendiri (menu Plan di toolbar), terpisah dari inbox.
-- `python3 ~/rio/scripts/rio.py plan list` untuk membacanya; `plan add --title T [--project P]`, `plan set <id> [--done yes|no]`.
+- `python3 ~/rio/scripts/rio.py plan list` untuk membacanya; `plan add --title T [--project P]`, `plan set <id> [--status todo|doing|done]`.
+- Menu Plan berbentuk papan: Plan, In Progress, Done. Kalau user bilang "gas" untuk sebuah plan, set `doing`; set `done` setelah benar-benar selesai.
 - Plan bukan perintah jalan. Pesan `[Plan pN]` berarti user ingin membahas plan itu; jangan kirim ke worker sebelum user bilang "gas".
 - Jangan menambah atau menghapus plan tanpa diminta.
 

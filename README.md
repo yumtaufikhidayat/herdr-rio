@@ -15,7 +15,7 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 ## Features
 - **Explorer**: worker list, remaining Claude usage limits (and Antigravity, if installed), hardware monitor.
 - **Board, Inbox, Kanban**: ideas, decisions and worker status per project.
-- **Plan**: your own to-do list, apart from the Inbox. Add, edit, tick off or delete plans, and send one to Rio to talk it over.
+- **Plan**: your own board, apart from the Inbox, with Plan, In Progress and Done columns. Add, edit, move or delete cards, filter them by project, and send one to Rio to talk it over. The toolbar badge counts the unfinished ones.
 - **PR and Issue** windows fed by GitHub, including PR history.
 - **Git** panel per project (a project's tab shows up while its worker is running).
 - **Summary**: tokens and coding activity over the last 7 days.

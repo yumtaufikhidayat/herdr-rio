@@ -501,7 +501,7 @@ export default class Rio extends View {
       .child(item("pr", "PR", d.github.pr.length, () => dialog("pr")))
       .child(item("issue", "Issue", d.github.issue.length, () => dialog("issue")))
       .child(item("kanban", "Kanban", 0, () => dialog("kanban")))
-      .child(item("plan", "Plan", 0, () => dialog("plan")))
+      .child(item("plan", "Plan", (d.plans ?? []).filter((p) => p.status !== "done" && (p.status || !p.done)).length, () => dialog("plan")))
       .child(nav("files", "Files", () => side("files")))
       .child(nav("changes", "Changes", () => side("changes")))
       .when(openRepos(d).length > 0, (el) => el.child(nav("git", "Git", () => { const open = openRepos(d); side((open.find(([id]) => id === shared("rio.git")) ?? open[0])[0]); })))
@@ -1074,7 +1074,7 @@ export default class Rio extends View {
   savePlan(cx) {
     const title = this.planInput.value().trim();
     if (!title) return;
-    const project = this.planProject ?? "", editing = this.editing;
+    const editing = this.editing, project = (editing ? this.editProject : this.planProject) ?? "";
     // Judul ditempel dengan "=" supaya teks yang diawali "-" tidak terbaca sebagai opsi.
     this.planRun(editing ? ["set", editing, `--title=${title}`, `--project=${project}`] : ["add", `--title=${title}`, `--project=${project}`], cx, () => {
       this.editing = null;
@@ -1083,45 +1083,63 @@ export default class Rio extends View {
   }
 
   plan(d) {
-    const c = C(), all = d.plans ?? [];
-    const scope = this.planScope ?? "open";
-    const scopes = { open: all.filter((p) => !p.done), done: all.filter((p) => p.done), all };
-    const list = [...scopes[scope]].reverse();
-    const show = (next) => (_e, cx) => { this.planScope = next; this.removing = null; cx.notify(); };
-    const pick = (id, label) => button(`plan-project-${label}`, label, (_e, cx) => { this.planProject = id; cx.notify(); },
-      (this.planProject ?? "") === id ? { color: c.lime, filled: true } : {});
+    const c = C(), plans = d.plans ?? [], filter = this.planProject ?? "";
+    // Chip project menyaring papan; plan baru ikut project yang sedang dipilih.
+    const all = filter ? plans.filter((p) => p.project === filter) : plans;
+    // Plan lama cuma punya "done"; kolomnya diturunkan dari situ.
+    const statusOf = (p) => p.status || (p.done ? "done" : "todo");
+    const cols = [["todo", "01 PLAN", c.cyan], ["doing", "02 IN PROGRESS", c.violet], ["done", "03 DONE", c.green]];
+    const pick = (id, label, n) => button(`plan-filter-${id || "all"}`, `${label} ${n}`, (_e, cx) => { this.planProject = id; cx.notify(); },
+      filter === id ? { color: c.lime, filled: true } : {});
+    // Saat mengedit, project plan diganti di sini (klik lagi untuk melepas) tanpa mengubah filter.
+    const assign = (id) => button(`plan-assign-${id}`, id, (_e, cx) => { this.editProject = this.editProject === id ? "" : id; cx.notify(); },
+      this.editProject === id ? { color: c.cyan, filled: true } : {});
     const stop = (cx) => { this.editing = null; this.planInput.set_value(""); cx.notify(); };
     const form = v_flex().p(12).gap(8).border_b_2().border_color(c.border)
-      .child(mono(this.editing ? `EDITING ${this.editing}` : "NEW PLAN", 11, c.lime))
+      .child(mono(this.editing ? `EDITING ${this.editing}` : filter ? `NEW PLAN · ${filter}` : "NEW PLAN", 11, c.lime))
       .child(h_flex().gap(8).items_center()
         .child(Input.new(this.planInput).flex_1().min_w(0).h(36).px(10).border_2().border_color(c.input).bg(c.background).text_size(13).text_color(c.foreground))
         .child(button("plan-save", this.editing ? "SAVE" : "+ ADD", (_e, cx) => this.savePlan(cx), { color: c.lime }))
         .when(Boolean(this.editing), (el) => el.child(button("plan-cancel", "CANCEL", (_e, cx) => stop(cx)))))
-      .child(h_flex().gap(6).items_center().flex_wrap().child(mono("PROJECT", 10)).child(pick("", "NONE"))
-        .children((d.projects ?? []).map((p) => pick(p, p))));
-    const row = (p) => h_flex().id(`plan-${p.id}`).p(10).gap(10).items_center().bg(c.raised).border_2().border_color(this.editing === p.id ? c.lime : c.border)
-      .child(button(`plan-done-${p.id}`, p.done ? "✓" : " ", (_e, cx) => this.planRun(["set", p.id, "--done", p.done ? "no" : "yes"], cx), p.done ? { color: c.green, filled: true } : {}))
-      .child(v_flex().flex_1().min_w(0).gap(3)
-        .child(text(p.title, 13, p.done ? c.muted : c.foreground))
-        .child(h_flex().gap(6).items_center().child(mono(`${p.id} · ${stamp(p.created)}`, 10)).when(Boolean(p.project), (el) => el.child(tag(p.project, c.cyan)))))
-      .when(!p.done, (el) => el.child(button(`plan-go-${p.id}`, "SEND TO RIO", (_e, cx) =>
-        this.send(`[Plan ${p.id}] ${p.title}${p.project ? `\nProject: ${p.project}` : ""}`, cx), { color: c.violet })))
-      .child(button(`plan-edit-${p.id}`, "EDIT", (_e, cx) => {
-        this.editing = p.id; this.planProject = p.project; this.removing = null; this.planInput.set_value(p.title); cx.notify();
-      }))
-      // Hapus perlu dua klik supaya tidak kehapus karena salah pencet.
-      .child(button(`plan-rm-${p.id}`, this.removing === p.id ? "SURE?" : "×", (_e, cx) => {
-        if (this.removing !== p.id) { this.removing = p.id; cx.notify(); return; }
-        this.removing = null;
-        this.planRun(["rm", p.id], cx, () => { if (this.editing === p.id) { this.editing = null; this.planInput.set_value(""); } });
-      }, { color: c.orange, filled: this.removing === p.id }));
-    const empty = { open: "No open plans. Write one above.", done: "Nothing finished yet.", all: "No plans yet. Write one above." }[scope];
-    return this.frame("PLAN", scopes.open.length ? `${scopes.open.length} open plan(s)` : "nothing planned yet", c.lime,
-      [["OPEN", scopes.open.length, c.lime, show("open"), scope === "open"], ["DONE", scopes.done.length, c.green, show("done"), scope === "done"],
-        ["ALL", all.length, c.cyan, show("all"), scope === "all"]],
-      v_flex().size_full().min_h(0).child(form)
-        .child(v_flex().id("plan-list").flex_1().min_h(0).overflow_y_scrollbar().p(12).gap(8)
-          .children(list.length ? list.map(row) : [mono(empty, 12, c.dim)])));
+      .when(Boolean(this.editing), (el) => el.child(h_flex().gap(6).items_center().flex_wrap().child(mono("PROJECT", 10))
+        .children((d.projects ?? []).map(assign))));
+    const filters = h_flex().px(12).py(10).gap(6).items_center().flex_wrap().border_b_1().border_color(c.border)
+      .child(mono("FILTER", 10)).child(pick("", "ALL", plans.length))
+      .children((d.projects ?? []).map((p) => pick(p, p, plans.filter((x) => x.project === p).length)));
+    const move = (p, to) => (_e, cx) => { this.removing = null; this.planRun(["set", p.id, "--status", to], cx); };
+    const card = (p, n) => {
+      const color = cols[n][2];
+      return box(this.editing === p.id ? c.lime : c.border, v_flex().id(`plan-${p.id}`).p(10).gap(8).bg(c.raised)
+        .child(text(p.title, 13, n === 2 ? c.muted : c.foreground).font_semibold())
+        .child(h_flex().gap(6).items_center().flex_wrap().child(mono(`${p.id} · ${stamp(p.created)}`, 10))
+          .when(Boolean(p.project), (el) => el.child(tag(p.project, color))))
+        .child(h_flex().gap(6).flex_wrap()
+          .when(n > 0, (el) => el.child(button(`plan-back-${p.id}`, "◂", move(p, cols[n - 1]?.[0]))))
+          .when(n < 2, (el) => el.child(button(`plan-next-${p.id}`, n === 0 ? "START ▸" : "DONE ▸", move(p, cols[n + 1]?.[0]), { color: cols[n + 1]?.[2] })))
+          .when(n < 2, (el) => el.child(button(`plan-go-${p.id}`, "SEND TO RIO", (_e, cx) =>
+            this.send(`[Plan ${p.id}] ${p.title}${p.project ? `\nProject: ${p.project}` : ""}`, cx))))
+          .child(button(`plan-edit-${p.id}`, "EDIT", (_e, cx) => {
+            this.editing = p.id; this.editProject = p.project; this.removing = null; this.planInput.set_value(p.title); cx.notify();
+          }))
+          // Hapus perlu dua klik supaya tidak kehapus karena salah pencet.
+          .child(button(`plan-rm-${p.id}`, this.removing === p.id ? "SURE?" : "×", (_e, cx) => {
+            if (this.removing !== p.id) { this.removing = p.id; cx.notify(); return; }
+            this.removing = null;
+            this.planRun(["rm", p.id], cx, () => { if (this.editing === p.id) { this.editing = null; this.planInput.set_value(""); } });
+          }, { color: c.orange, filled: this.removing === p.id }))));
+    };
+    const inCol = (id) => all.filter((p) => statusOf(p) === id).reverse();
+    const open = all.length - inCol("done").length;
+    return this.frame("PLAN", open ? `${open} open plan(s)` : "nothing planned yet", c.lime,
+      cols.map(([id, title, color]) => [title.slice(3), inCol(id).length, color]),
+      v_flex().size_full().min_h(0).child(form).child(filters)
+        .child(h_flex().flex_1().min_h(0).p(12).gap(10).items_start().children(cols.map(([id, title, color], n) => {
+          const cards = inCol(id);
+          return v_flex().flex_1().min_w(0).h_full().border_2().border_color(c.border)
+            .child(h_flex().p(8).bg(c.raised).border_t_4().border_color(color).child(div().flex_1().child(mono(title, 12, c.foreground))).child(tag(cards.length, color)))
+            .child(v_flex().id(`plan-col-${id}`).flex_1().min_h(0).overflow_y_scrollbar().p(8).gap(8)
+              .children(cards.length ? cards.map((p) => card(p, n)) : [mono("none yet", 11, c.dim)]));
+        }))));
   }
 
   async fetchActivity(cx) {
