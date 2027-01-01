@@ -123,6 +123,32 @@ def worker_progress(a):
             item["stage"] = {"needs_decision": "perlu dijawab", "done": "selesai"}.get(w["status"], "dikerjakan")
             item["ask"], item["choices"] = w["decision"], w["choices"]
 
+# ---------- plan (daftar rencana milik user) ----------
+def plan_add(a):
+    title = a.title.strip()
+    if not title: sys.exit("judul plan kosong")
+    with edit() as s:
+        plans = s.setdefault("plans", [])
+        n = 1 + max((int(p["id"][1:]) for p in plans), default=0)
+        plans.append({"id": f"p{n}", "title": title, "project": a.project or "", "done": False, "created": now(), "updated": now()})
+    print(f"p{n}")
+
+def plan_set(a):
+    with edit() as s:
+        p = find(s.get("plans", []), "id", a.id)
+        if a.title is not None and a.title.strip(): p["title"] = a.title.strip()
+        if a.project is not None: p["project"] = a.project
+        if a.done is not None: p["done"] = a.done == "yes"
+        p["updated"] = now()
+
+def plan_rm(a):
+    with edit() as s:
+        s["plans"].remove(find(s.get("plans", []), "id", a.id))
+
+def plan_list(a):
+    for p in load(STATE, {}).get("plans", []):
+        print(f"{p['id']} [{'x' if p['done'] else ' '}] {p['title']}" + (f"  ({p['project']})" if p["project"] else ""))
+
 # ---------- github / statistik ----------
 FIELDS = "number,title,url,author,createdAt,updatedAt,labels,assignees,body,comments"
 
@@ -237,6 +263,12 @@ def main():
         p.add_argument("--ask"); p.add_argument("--context")
         p.add_argument("--choice", action="append"); p.add_argument("--link", action="append")
         if add: p.add_argument("--source", default="user")
+    pl = top.add_parser("plan").add_subparsers(dest="sub", required=True)
+    p = pl.add_parser("add"); p.set_defaults(run=plan_add); p.add_argument("--title", required=True); p.add_argument("--project", choices=["", *PROJECTS])
+    p = pl.add_parser("set"); p.set_defaults(run=plan_set); p.add_argument("id"); p.add_argument("--title")
+    p.add_argument("--project", choices=["", *PROJECTS]); p.add_argument("--done", choices=["yes", "no"])
+    p = pl.add_parser("rm"); p.set_defaults(run=plan_rm); p.add_argument("id")
+    pl.add_parser("list").set_defaults(run=plan_list)
     wk = top.add_parser("worker").add_subparsers(dest="sub", required=True)
     p = wk.add_parser("start"); p.set_defaults(run=worker_start)
     p.add_argument("name"); p.add_argument("--project", choices=list(PROJECTS), required=True)

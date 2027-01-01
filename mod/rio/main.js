@@ -9,7 +9,7 @@ import * as hijri from "./hijri.js";
 import * as online from "./online.js";
 import * as holidays from "./holidays.js";
 
-const EMPTY = { inbox: [], workers: [], github: { pr: [], issue: [] }, usage: { days: {}, projects: {} }, projects: [], max: 3 };
+const EMPTY = { plans: [], inbox: [], workers: [], github: { pr: [], issue: [] }, usage: { days: {}, projects: {} }, projects: [], max: 3 };
 // "2026-12-30T16:16" → "Wed, Dec 30, 2026 · 16:16"; tanpa jam kalau datanya cuma tanggal.
 const stamp = (iso) => {
   const [day, time] = String(iso).split("T"), date = new Date(`${day}T12:00:00`);
@@ -167,6 +167,10 @@ export default class Rio extends View {
       this.input = InputState.new({ value: "", placeholder: "Message Rio… (Enter to send)" });
       this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
       this.input.on("submit", (_e, cx) => this.submit(cx));
+    }
+    if (this.view === "plan") {
+      this.planInput = InputState.new({ value: "", placeholder: "Write a plan… (Enter to save)" });
+      this.planInput.on("submit", (_e, cx) => this.savePlan(cx));
     }
     if (this.view === "pomo") this.initDurations();
     this.mode = props()?.mode ?? "tokens";
@@ -497,6 +501,7 @@ export default class Rio extends View {
       .child(item("pr", "PR", d.github.pr.length, () => dialog("pr")))
       .child(item("issue", "Issue", d.github.issue.length, () => dialog("issue")))
       .child(item("kanban", "Kanban", 0, () => dialog("kanban")))
+      .child(item("plan", "Plan", 0, () => dialog("plan")))
       .child(nav("files", "Files", () => side("files")))
       .child(nav("changes", "Changes", () => side("changes")))
       .when(openRepos(d).length > 0, (el) => el.child(nav("git", "Git", () => { const open = openRepos(d); side((open.find(([id]) => id === shared("rio.git")) ?? open[0])[0]); })))
@@ -698,14 +703,14 @@ export default class Rio extends View {
     const c = C(), d = this.data();
     const space = spaces().find((s) => s.name === "rio");
     const tabs = spaces().flatMap((s) => s.tabs.map((t) => ({ ...t, shown: s.active && t.active })));
-    const row = (id, name, line, chips, next, shown, hot, onClick) => v_flex().id(id).gap(3).px(10).py(7).cursor_pointer()
+    const row = (id, name, line, state, meta, shown, hot, onClick) => v_flex().id(id).gap(1).px(10).py(5).flex_none().cursor_pointer()
       .border_l_2().border_color(shown || hot ? c.lime : c.chrome).bg(shown ? c.raised : c.chrome).hover((s) => s.bg(c.hover))
       .on_click(onClick)
       .child(h_flex().gap(6).child(div().flex_1().min_w(0).child(mono(name, 12, c.foreground).truncate()))
-        .when(shown, (el) => el.child(tag("open", c.lime, true))))
+        .when(shown, (el) => el.child(tag("open", c.lime, true)))
+        .child(state))
       .child(text(line, 11, c.muted).truncate())
-      .child(h_flex().gap(4).children(chips))
-      .when(Boolean(next), (el) => el.child(text(`→ ${next}`, 10, c.dim).truncate()));
+      .when(Boolean(meta), (el) => el.child(mono(meta, 9, c.dim).truncate()));
     const rioTab = space?.tabs.find((t) => !d.workers.some((w) => w.name === t.name));
     const waiting = decisions(d).length;
     const updated = Math.max(syncedAt, (d.github.at ?? 0) * 1000);
@@ -715,11 +720,10 @@ export default class Rio extends View {
         .child(mono(`DECISIONS ${waiting}`, 11, waiting ? c.orange : c.dim))
         .child(button("new-rio", this.syncing ? SPIN[this.spin ?? 0] : "↻", (_e, cx) => this.refreshHint(cx))))
       .child(v_flex().flex_1().min_h(0).overflow_y_scrollbar()
-        .child(row("x-rio", "rio", "Coordinator", [tag(en(d.rioStatus ?? "…"), c.muted)], "", tabs.some((t) => t.shown && t.id === rioTab?.id), false,
+        .child(row("x-rio", "rio", "Coordinator", tag(en(d.rioStatus ?? "…"), c.muted), "", tabs.some((t) => t.shown && t.id === rioTab?.id), false,
           () => { if (d.rio) run("agent.focus", { terminal: d.rio }); }))
         .children(d.workers.filter((w) => w.status !== "dropped").map((w) => row(`x-${w.name}`, w.name, w.title,
-          [tag(w.phase === "ship" ? "ship" : "build", w.phase === "ship" ? c.orange : c.violet), tag(...stateOf(w)), tag(w.project, c.cyan)],
-          w.next, tabs.some((t) => t.shown && t.name === w.name), w.status === "needs_decision",
+          tag(...stateOf(w)), `${w.project} · ${w.phase === "ship" ? "ship" : "build"}`, tabs.some((t) => t.shown && t.name === w.name), w.status === "needs_decision",
           () => { if (w.live) run("agent.focus", { terminal: w.terminal }); else dialog("session", { id: w.name }); }))))
       .child(this.usage())
       .child(this.hardware())
@@ -1038,7 +1042,8 @@ export default class Rio extends View {
       ["02 IN PROGRESS", c.violet, [...mine.filter((w) => lane(w) === "working").map((w) => this.card(w)), ...free.filter((i) => i.stage === "dikerjakan").map(itemCard)]],
       ["03 NEEDS ANSWER", c.lime, [...mine.filter((w) => lane(w) === "needs_decision").map((w) => this.card(w)), ...free.filter((i) => i.stage === "perlu dijawab").map(itemCard)]],
       ["04 DONE", c.green, [...mine.filter((w) => lane(w) === "done").map((w) => this.card(w)), ...d.inbox.filter((i) => here(i) && i.stage === "selesai" && !d.workers.some((w) => w.item === i.id)).map(itemCard)]]];
-    const tabs = names.map((n) => [en(n).toUpperCase(), active(n), c.lime, (_e, cx) => this.set("project", n, cx), n === this.project]);
+    const running = (name) => liveWorkers(d).filter((w) => group(w) === name).length;
+    const tabs = names.map((n) => [en(n).toUpperCase(), running(n), c.lime, (_e, cx) => this.set("project", n, cx), n === this.project]);
     const asking = decisions(d).filter(here).length;
     return this.frame("KANBAN", asking ? `${asking} item(s) need an answer` : "nothing is waiting on you", asking ? c.orange : c.lime,
       [...tabs, ["WORKER", `${liveWorkers(d).length}/${d.max}`, c.muted]],
@@ -1047,6 +1052,76 @@ export default class Rio extends View {
           .child(h_flex().p(8).bg(c.raised).border_t_4().border_color(color).child(div().flex_1().child(mono(title, 12, c.foreground))).child(tag(cards.length, color)))
           .child(v_flex().id(`col-${n}`).flex_1().min_h(0).overflow_y_scrollbar().p(8).gap(8)
             .children(cards.length ? cards : [mono("none yet", 11, c.dim)])))));
+  }
+
+  // ---------- plan ----------
+  // Rencana yang ditulis user sendiri; disimpan lewat rio.py supaya Rio juga bisa membacanya.
+  planRun(args, cx, after) {
+    cx.spawn(async (cx) => {
+      try {
+        const r = await exec("python3", [`${home()}/rio/scripts/rio.py`, "plan", ...args], { timeout: 30000 });
+        if (r.code !== 0) throw new Error(r.stderr || r.stdout);
+        const s = await exec("python3", [`${home()}/rio/scripts/rio.py`, "show"], { timeout: 30000 });
+        setShared("rio.data", { ...this.data(), plans: JSON.parse(s.stdout).plans ?? [] });
+        after?.();
+      } catch (e) {
+        notify({ title: "Could not save the plan", body: String(e.message ?? e).slice(-200), level: "error" });
+      }
+      cx.notify();
+    });
+  }
+
+  savePlan(cx) {
+    const title = this.planInput.value().trim();
+    if (!title) return;
+    const project = this.planProject ?? "", editing = this.editing;
+    // Judul ditempel dengan "=" supaya teks yang diawali "-" tidak terbaca sebagai opsi.
+    this.planRun(editing ? ["set", editing, `--title=${title}`, `--project=${project}`] : ["add", `--title=${title}`, `--project=${project}`], cx, () => {
+      this.editing = null;
+      this.planInput.set_value("");
+    });
+  }
+
+  plan(d) {
+    const c = C(), all = d.plans ?? [];
+    const scope = this.planScope ?? "open";
+    const scopes = { open: all.filter((p) => !p.done), done: all.filter((p) => p.done), all };
+    const list = [...scopes[scope]].reverse();
+    const show = (next) => (_e, cx) => { this.planScope = next; this.removing = null; cx.notify(); };
+    const pick = (id, label) => button(`plan-project-${label}`, label, (_e, cx) => { this.planProject = id; cx.notify(); },
+      (this.planProject ?? "") === id ? { color: c.lime, filled: true } : {});
+    const stop = (cx) => { this.editing = null; this.planInput.set_value(""); cx.notify(); };
+    const form = v_flex().p(12).gap(8).border_b_2().border_color(c.border)
+      .child(mono(this.editing ? `EDITING ${this.editing}` : "NEW PLAN", 11, c.lime))
+      .child(h_flex().gap(8).items_center()
+        .child(Input.new(this.planInput).flex_1().min_w(0).h(36).px(10).border_2().border_color(c.input).bg(c.background).text_size(13).text_color(c.foreground))
+        .child(button("plan-save", this.editing ? "SAVE" : "+ ADD", (_e, cx) => this.savePlan(cx), { color: c.lime }))
+        .when(Boolean(this.editing), (el) => el.child(button("plan-cancel", "CANCEL", (_e, cx) => stop(cx)))))
+      .child(h_flex().gap(6).items_center().flex_wrap().child(mono("PROJECT", 10)).child(pick("", "NONE"))
+        .children((d.projects ?? []).map((p) => pick(p, p))));
+    const row = (p) => h_flex().id(`plan-${p.id}`).p(10).gap(10).items_center().bg(c.raised).border_2().border_color(this.editing === p.id ? c.lime : c.border)
+      .child(button(`plan-done-${p.id}`, p.done ? "✓" : " ", (_e, cx) => this.planRun(["set", p.id, "--done", p.done ? "no" : "yes"], cx), p.done ? { color: c.green, filled: true } : {}))
+      .child(v_flex().flex_1().min_w(0).gap(3)
+        .child(text(p.title, 13, p.done ? c.muted : c.foreground))
+        .child(h_flex().gap(6).items_center().child(mono(`${p.id} · ${stamp(p.created)}`, 10)).when(Boolean(p.project), (el) => el.child(tag(p.project, c.cyan)))))
+      .when(!p.done, (el) => el.child(button(`plan-go-${p.id}`, "SEND TO RIO", (_e, cx) =>
+        this.send(`[Plan ${p.id}] ${p.title}${p.project ? `\nProject: ${p.project}` : ""}`, cx), { color: c.violet })))
+      .child(button(`plan-edit-${p.id}`, "EDIT", (_e, cx) => {
+        this.editing = p.id; this.planProject = p.project; this.removing = null; this.planInput.set_value(p.title); cx.notify();
+      }))
+      // Hapus perlu dua klik supaya tidak kehapus karena salah pencet.
+      .child(button(`plan-rm-${p.id}`, this.removing === p.id ? "SURE?" : "×", (_e, cx) => {
+        if (this.removing !== p.id) { this.removing = p.id; cx.notify(); return; }
+        this.removing = null;
+        this.planRun(["rm", p.id], cx, () => { if (this.editing === p.id) { this.editing = null; this.planInput.set_value(""); } });
+      }, { color: c.orange, filled: this.removing === p.id }));
+    const empty = { open: "No open plans. Write one above.", done: "Nothing finished yet.", all: "No plans yet. Write one above." }[scope];
+    return this.frame("PLAN", scopes.open.length ? `${scopes.open.length} open plan(s)` : "nothing planned yet", c.lime,
+      [["OPEN", scopes.open.length, c.lime, show("open"), scope === "open"], ["DONE", scopes.done.length, c.green, show("done"), scope === "done"],
+        ["ALL", all.length, c.cyan, show("all"), scope === "all"]],
+      v_flex().size_full().min_h(0).child(form)
+        .child(v_flex().id("plan-list").flex_1().min_h(0).overflow_y_scrollbar().p(12).gap(8)
+          .children(list.length ? list.map(row) : [mono(empty, 12, c.dim)])));
   }
 
   async fetchActivity(cx) {
@@ -1148,6 +1223,7 @@ export default class Rio extends View {
       case "side": return this.side();
       case "pr": case "issue": return this.github(d, this.view);
       case "kanban": return this.kanban(d);
+      case "plan": return this.plan(d);
       case "stats": return this.stats(d);
       case "session": return this.session(d);
       default: return this.inbox(d);

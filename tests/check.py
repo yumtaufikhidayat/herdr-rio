@@ -50,3 +50,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert snapshot["name"] == "CI" and "demo-app" in snapshot["folders"], "snapshot ignores config.json"
     json.loads(run(sys.executable, str(rio / "scripts/activity.py"), env=env))
     print("ok  scripts run")
+    plan = (sys.executable, str(rio / "scripts/rio.py"), "plan")
+    run(*plan, "add", "--title=-first plan", env=env)
+    run(*plan, "set", "p1", "--done", "yes", env=env)
+    assert "p1 [x] -first plan" in run(*plan, "list", env=env), "plan add/set/list"
+    run(*plan, "rm", "p1", env=env)
+    assert not run(*plan, "list", env=env).strip(), "plan rm"
+    print("ok  plan commands")
