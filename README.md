@@ -10,7 +10,7 @@ The UI is inspired by [a video by Eko Kurniawan Khannedy (PZN)](https://youtu.be
 
 ![The Rio layout in Herdr: worker list, usage limits and hardware monitor on the left, the chat with Rio in the middle, and the board with greeting, counters and 7-day summary on the right](docs/overview.png)
 
-*The main layout. All screenshots use demo data, and the chat in the middle is a mock-up.*
+*The main layout. All screenshots use demo data, and the chat in the middle is a mock-up, shown with the optional [chat bubbles](#chat-bubbles-optional) mod.*
 
 ## Features
 - **Explorer**: worker list, remaining Claude usage limits (and Antigravity, if installed), hardware monitor.
